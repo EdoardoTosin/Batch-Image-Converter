@@ -14,7 +14,7 @@ jobs:
     name: Create release
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Verify tag matches package version
         run: |
@@ -50,7 +50,7 @@ jobs:
             archive: batch-image-converter-macos.tar.gz
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: astral-sh/setup-uv@v5
         with:
@@ -62,7 +62,7 @@ jobs:
         run: sudo apt-get install -y patchelf
 
       - name: Cache Nuitka compilation output
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/nuitka-cache
           key: nuitka-${{ matrix.os }}-py3.12-${{ hashFiles('src/**/*.py') }}

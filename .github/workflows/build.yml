@@ -1,9 +1,11 @@
-name: Release
+name: Build
 
 on:
   push:
     tags:
       - "v*"
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -12,6 +14,7 @@ jobs:
   # ── 1. Validate tag and create the GitHub release ─────────────────────────
   create-release:
     name: Create release
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -37,6 +40,8 @@ jobs:
   build:
     name: Build (${{ matrix.os }})
     needs: create-release
+    # Also runs when create-release is skipped (pull requests, manual runs)
+    if: ${{ !cancelled() && needs.create-release.result != 'failure' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -54,27 +59,34 @@ jobs:
 
       - uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.12"
           enable-cache: true
 
       - name: Install system dependencies (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get install -y patchelf
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y patchelf libegl1 libgl1 libxkbcommon-x11-0 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1
 
       - name: Cache Nuitka compilation output
         uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/nuitka-cache
-          key: nuitka-${{ matrix.os }}-py3.12-${{ hashFiles('src/**/*.py') }}
+          key: nuitka-${{ matrix.os }}-py3.12-${{ hashFiles('uv.lock', 'src/**/*.py') }}
           restore-keys: nuitka-${{ matrix.os }}-py3.12-
 
       - name: Install dependencies
-        run: uv sync --all-groups
+        run: uv sync --locked
 
       - name: Build binary
         env:
           NUITKA_CACHE_DIR: ${{ runner.temp }}/nuitka-cache
-        run: uv run python tools/build.py
+        run: uv run --locked tools/build.py
+
+      - name: Smoke test binary
+        shell: bash
+        run: ./dist/batch-image-converter --help
 
       - name: Archive (Windows)
         if: runner.os == 'Windows'
@@ -89,6 +101,7 @@ jobs:
         run: tar -czf dist/${{ matrix.archive }} -C dist batch-image-converter
 
       - name: Upload artifact to release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: dist/${{ matrix.archive }}

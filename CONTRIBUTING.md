@@ -32,6 +32,6 @@
 
 1. *Fork the repository.*
 2. *Clone it to your local machine to work with the Project.*
-3. **ADD ANY OTHERS STEPS IN HERE!**
+3. *Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run the app with `uv run batch-image-converter`. To build a binary, see the [README](README.md#build-a-binary).*
 4. *Open the Project in the Editor of your choice.*
 5. *Congratulations, you are now ready to Contribute.* 🎉

@@ -48,7 +48,6 @@ Requires [uv](https://docs.astral.sh/uv/getting-started/installation/).
 ```bash
 git clone https://github.com/EdoardoTosin/Batch-Image-Converter.git
 cd Batch-Image-Converter
-uv sync
 
 uv run batch-image-converter                          # GUI
 uv run batch-image-converter ./photos --dpi 300       # CLI, in-place
@@ -57,11 +56,17 @@ uv run batch-image-converter ./photos -o ./out --dpi 300  # CLI, separate output
 
 ## Build a binary
 
+The same command works on Linux and Windows. Build on the system you are targeting, as Nuitka does not cross-compile.
+
 ```bash
-uv sync --all-groups
-uv run python tools/build.py
+uv run tools/build.py
 # output: dist/batch-image-converter[.exe]
 ```
+
+- **Linux** needs a C compiler and `patchelf` (Debian/Ubuntu: `sudo apt install build-essential patchelf libxcb-cursor0`).
+- **Windows** uses the MSVC Build Tools if installed, otherwise Nuitka downloads a compiler on first build.
+
+uv installs the Python version from `.python-version` and the dependencies locked in `uv.lock`. To upgrade them, run `uv lock --upgrade` and commit the result.
 
 ## CLI reference
 

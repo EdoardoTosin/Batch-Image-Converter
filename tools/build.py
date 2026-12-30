@@ -3,7 +3,7 @@
 Build a standalone one-file binary using Nuitka.
 
 Usage (from project root):
-    uv run python tools/build.py
+    uv run tools/build.py
 """
 from __future__ import annotations
 
@@ -14,13 +14,13 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ENTRY = ROOT / "src" / "batch_image_converter" / "__main__.py"
+PACKAGE = ROOT / "src" / "batch_image_converter"
 DIST = ROOT / "dist"
 
 
 def _version() -> str:
     """Read __version__ from the package without importing it."""
-    text = (ROOT / "src" / "batch_image_converter" / "__init__.py").read_text()
+    text = (PACKAGE / "__init__.py").read_text(encoding="utf-8")
     m = re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']', text, re.MULTILINE)
     if not m:
         raise RuntimeError("__version__ not found in src/batch_image_converter/__init__.py")
@@ -32,8 +32,9 @@ def main() -> None:
 
     system = platform.system()
     ver = _version()
-    # Windows version strings require four numeric components
-    win_ver = ver if ver.count(".") == 3 else ver + ".0"
+    # Windows version strings require four numeric components (drop any -rc1 etc.)
+    parts = re.match(r"[\d.]*", ver).group().strip(".").split(".")
+    win_ver = ".".join((parts + ["0"] * 4)[:4])
     binary_name = "batch-image-converter" + (".exe" if system == "Windows" else "")
 
     cmd: list[str] = [
@@ -42,6 +43,7 @@ def main() -> None:
         "nuitka",
         "--standalone",
         "--onefile",
+        "--python-flag=-m",
         "--enable-plugin=pyside6",
         "--include-package=PIL",
         "--include-package=typer",
@@ -66,7 +68,7 @@ def main() -> None:
             f"--macos-app-version={ver}",
         ]
 
-    cmd.append(str(ENTRY))
+    cmd.append(str(PACKAGE))
 
     print(f"Building Batch Image Converter {ver} for {system}...")
     subprocess.run(cmd, check=True)

@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import os
 import shutil
+import sys
 import threading
 import time
 import uuid
@@ -45,12 +46,13 @@ class ConversionResult:
 
 
 def _icc_dir() -> Path:
-    """Return directory to search for ICC profiles (next to executable or package)."""
-    import sys
-
+    """Return directory to search for ICC profiles (next to binary, or working dir)."""
+    # Nuitka defines __compiled__ and does not set sys.frozen
+    if "__compiled__" in globals():
+        return Path(__compiled__.containing_dir)  # type: ignore[name-defined]  # noqa: F821
     if getattr(sys, "frozen", False):
         return Path(sys.executable).parent
-    return Path(__file__).parent / "icc"
+    return Path.cwd()
 
 
 def _to_rgb(img: Image.Image) -> Image.Image:
@@ -66,10 +68,15 @@ def _to_rgb(img: Image.Image) -> Image.Image:
                 "RGB",
                 renderingIntent=ImageCms.Intent.PERCEPTUAL,
             )
-            return ImageCms.applyTransform(img, transform)
+            rgb = ImageCms.applyTransform(img, transform)
+            # Tag the result with the profile its colours were converted to
+            rgb.info["icc_profile"] = srgb.read_bytes()
+            return rgb
         except Exception:
             pass
-    return img.convert("RGB")
+    rgb = img.convert("RGB")
+    rgb.info.pop("icc_profile", None)  # the CMYK profile no longer applies
+    return rgb
 
 
 # ── Format selection ───────────────────────────────────────────────────────────
@@ -82,11 +89,38 @@ def _has_transparency(img: Image.Image) -> bool:
         return img.getextrema()[3][0] < 255
     if mode == "LA":
         return img.getextrema()[1][0] < 255
-    if mode == "P" and "transparency" in img.info:
-        # Palette transparency - check actual pixel coverage via RGBA conversion
+    if mode == "PA" or "transparency" in img.info:
+        # Palette or colour-key transparency - check coverage via RGBA conversion
         rgba = img.convert("RGBA")
         return rgba.getextrema()[3][0] < 255
     return False
+
+
+# ── Metadata ───────────────────────────────────────────────────────────────────
+
+# Description, make, model, date, artist, copyright
+_EXIF_TAGS = (270, 271, 272, 306, 315, 33432)
+
+
+def _exif_bytes(img: Image.Image, dpi: int) -> bytes:
+    """Copy the descriptive EXIF data (incl. capture date and GPS) to a new block."""
+    source = img.getexif()
+    exif = Image.Exif()
+    for tag in _EXIF_TAGS:
+        if tag in source:
+            exif[tag] = source[tag]
+    for pointer in (0x8769, 0x8825):  # Exif and GPS sub-directories
+        values = dict(source.get_ifd(pointer))
+        values.pop(0x927C, None)  # MakerNote: offsets break when moved
+        values.pop(0xA005, None)  # Interop pointer
+        if values:
+            exif[pointer] = values
+    if not exif:
+        return b""
+    # Keep the EXIF resolution consistent with the requested DPI
+    exif[282] = exif[283] = dpi
+    exif[296] = 2  # inches
+    return exif.tobytes()
 
 
 # ── Path helpers ───────────────────────────────────────────────────────────────
@@ -167,12 +201,37 @@ def _process(
             if getattr(img, "n_frames", 1) > 1 and img.format != "MPO":
                 raise ValueError("skipped, multi-page or animated image")
 
-            # Apply the EXIF rotation, which is not carried over to the output
+            if cfg.max_megapixels > 0:
+                if img.width * img.height > cfg.max_megapixels * 1_000_000:
+                    raise ValueError("skipped, larger than the megapixel limit")
+
+            if img.mode in ("I", "F"):
+                raise ValueError("skipped, 32-bit images are not supported")
+
+            # Read metadata first: the rotated copy of a TIFF no longer has it
+            exif = _exif_bytes(img, cfg.dpi)
+
+            # Apply the EXIF rotation; the copied metadata has no orientation tag
             img = ImageOps.exif_transpose(img)
+
+            # A CMYK or greyscale profile would be wrong for the RGB output
+            icc_profile = (
+                img.info.get("icc_profile")
+                if img.mode in ("RGB", "RGBA", "P")
+                else None
+            )
+
+            # Scale 16-bit down to 8-bit; a plain convert() would clip to white
+            if img.mode.startswith("I;16"):
+                img = img.convert("I").point(lambda v: v * (1 / 256)).convert("L")
 
             # 1. Normalise CMYK → RGB before any alpha check
             if img.mode == "CMYK":
-                img = _to_rgb(img) if cfg.colorspace else img.convert("RGB")
+                if cfg.colorspace:
+                    img = _to_rgb(img)
+                    icc_profile = img.info.get("icc_profile")
+                else:
+                    img = img.convert("RGB")
 
             # 2. Choose output format: PNG for images with transparency, JPG otherwise
             if _has_transparency(img):
@@ -205,6 +264,8 @@ def _process(
             img.save(
                 tmp,
                 format="PNG" if out_suffix == ".png" else "JPEG",
+                exif=exif,
+                icc_profile=icc_profile,
                 **_save_kwargs(out_suffix, cfg.dpi, cfg.quality, cfg.optimize),
             )
 
@@ -251,15 +312,24 @@ def convert(
     Returns:
         ConversionResult with counters and error list.
     """
-    if cfg.max_megapixels > 0:
-        Image.MAX_IMAGE_PIXELS = int(cfg.max_megapixels * 1_000_000)
-    else:
-        Image.MAX_IMAGE_PIXELS = None  # type: ignore[assignment]
+    # The limit is checked per file in _process; Pillow's own only warns at 1x
+    Image.MAX_IMAGE_PIXELS = None  # type: ignore[assignment]
 
     input_path = cfg.path.resolve()
 
+    # Skip earlier results when the output directory is inside the input one
+    skip: Path | None = None
+    if not _is_inplace(cfg):
+        output_root = cfg.output_path.resolve()
+        if output_root.is_relative_to(input_path):
+            skip = output_root
+
     files = sorted(
-        p for p in input_path.rglob("*") if p.suffix.lower() in FILETYPE and p.is_file()
+        p
+        for p in input_path.rglob("*")
+        if p.suffix.lower() in FILETYPE
+        and p.is_file()
+        and not (skip and p.is_relative_to(skip))
     )
 
     if not files:
@@ -281,11 +351,16 @@ def convert(
         futures: dict[Future[bool], Path] = {
             pool.submit(_process, cfg, f, log, claimed, lock): f for f in files
         }
+        cancelled = False
         for future in as_completed(futures):
-            if is_cancelled and is_cancelled():
-                pool.shutdown(wait=False, cancel_futures=True)
+            if not cancelled and is_cancelled and is_cancelled():
+                cancelled = True
+                for pending in futures:
+                    pending.cancel()
                 log("Cancelled by user.")
-                break
+            # Files already being processed still finish and are counted
+            if future.cancelled():
+                continue
             if future.result():
                 result.converted += 1
             else:

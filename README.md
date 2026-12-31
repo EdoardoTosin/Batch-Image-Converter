@@ -106,11 +106,12 @@ Options:
 ## File safety
 
 - Existing files are never overwritten, except a source being converted in-place. Name clashes get a suffix (`a_1.jpg`).
-- Multi-page and animated images are skipped and reported as failed.
+- Multi-page, animated and 32-bit images are skipped and reported as failed.
+- Capture date, camera, GPS location and RGB colour profiles are kept. Remove location data before publishing photos if it is private.
 
 ## ICC colour profiles
 
-Place `USWebCoatedSWOP.icc` and `sRGB.icc` next to the binary (or in the working directory when using `uv run`) to enable accurate CMYK → RGB conversion. Without them a simple fallback conversion is used automatically.
+Place `USWebCoatedSWOP.icc` and `sRGB.icc` next to the binary (or in the working directory when using `uv run`) and enable `--colorspace` to enable accurate CMYK → RGB conversion. Without them a simple fallback conversion is used automatically.
 
 ## Version
 

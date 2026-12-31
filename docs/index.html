@@ -127,10 +127,11 @@ Options:
 <h2 id="file-safety"><a class="header-link" href="#file-safety"></a> File safety</h2>
 <ul>
 <li>Existing files are never overwritten, except a source being converted in-place. Name clashes get a suffix (<code>a_1.jpg</code>).</li>
-<li>Multi-page and animated images are skipped and reported as failed.</li>
+<li>Multi-page, animated and 32-bit images are skipped and reported as failed.</li>
+<li>Capture date, camera, GPS location and RGB colour profiles are kept. Remove location data before publishing photos if it is private.</li>
 </ul>
 <h2 id="icc-colour-profiles"><a class="header-link" href="#icc-colour-profiles"></a> ICC colour profiles</h2>
-<p>Place <code>USWebCoatedSWOP.icc</code> and <code>sRGB.icc</code> next to the binary (or in the working directory when using <code>uv run</code>) to enable accurate CMYK → RGB conversion. Without them a simple fallback conversion is used automatically.</p>
+<p>Place <code>USWebCoatedSWOP.icc</code> and <code>sRGB.icc</code> next to the binary (or in the working directory when using <code>uv run</code>) and enable <code>--colorspace</code> to enable accurate CMYK → RGB conversion. Without them a simple fallback conversion is used automatically.</p>
 <h2 id="version"><a class="header-link" href="#version"></a> Version</h2>
 <p>The single source of truth for the version is <code>src/batch_image_converter/__init__.py</code>. <code>pyproject.toml</code> and the build script both read it from there - update <code>__version__</code> in that one file to release a new version.</p>
 <h2 id="security-policy"><a class="header-link" href="#security-policy"></a> Security Policy</h2>

@@ -50,12 +50,17 @@ class _Worker(QThread):
         self._cancelled = True
 
     def run(self) -> None:
-        result = convert(
-            self._cfg,
-            log=self.log_line.emit,
-            progress=self.progress_updated.emit,
-            is_cancelled=lambda: self._cancelled,
-        )
+        try:
+            result = convert(
+                self._cfg,
+                log=self.log_line.emit,
+                progress=self.progress_updated.emit,
+                is_cancelled=lambda: self._cancelled,
+            )
+        except Exception as exc:  # noqa: BLE001
+            # Always report back, or the window stays locked in the running state
+            self.log_line.emit(f"  ✗ Conversion stopped: {exc}")
+            result = ConversionResult(errors=[str(exc)])
         self.finished.emit(result)
 
 

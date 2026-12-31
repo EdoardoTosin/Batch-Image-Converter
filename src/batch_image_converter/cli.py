@@ -7,6 +7,7 @@ from typing import Annotated, Optional
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.progress import (
     BarColumn,
@@ -39,7 +40,7 @@ err_console = Console(stderr=True)
 def _require_dir(path: Path, label: str) -> Path:
     resolved = path.resolve()
     if not resolved.is_dir():
-        err_console.print(f"[bold red]Error:[/] {label} is not a directory: {path}")
+        err_console.print(f"[bold red]Error:[/] {label} is not a directory: {escape(str(path))}")
         raise typer.Exit(1)
     return resolved
 
@@ -152,10 +153,10 @@ def convert_images(
     table = Table(show_header=False, box=None, padding=(0, 2))
     table.add_column(style="dim")
     table.add_column()
-    table.add_row("Input", str(input_path))
+    table.add_row("Input", escape(str(input_path)))
     table.add_row(
         "Output",
-        str(output_path) if output_path is not None else "[dim]in-place[/]",
+        escape(str(output_path)) if output_path is not None else "[dim]in-place[/]",
     )
     table.add_row("DPI", str(dpi))
     table.add_row("Max dimension", f"{size} px")
@@ -215,7 +216,7 @@ def convert_images(
         task = progress_bar.add_task("Converting…", total=None)
 
         def log(msg: str) -> None:
-            progress_bar.console.print(msg)
+            progress_bar.console.print(msg, markup=False)
 
         def on_progress(done: int, total: int) -> None:
             progress_bar.update(task, completed=done, total=total)
@@ -239,7 +240,7 @@ def convert_images(
     if result.errors:
         console.print("\n[bold red]Failed files:[/]")
         for err in result.errors:
-            console.print(f"  [red]✗[/] {err}")
+            console.print(f"  [red]✗[/] {escape(err)}")
 
     if alert:
         print("\a", end="", flush=True)

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PIL import Image
+import pytest
+from PIL import Image, ImageCms
 from typer.testing import CliRunner
 
+from batch_image_converter import converter
 from batch_image_converter.cli import app
 from batch_image_converter.converter import ConversionConfig, convert
 
@@ -88,3 +90,76 @@ def test_cli_needs_confirmation_for_inplace(tmp_path: Path) -> None:
 
     assert CliRunner().invoke(app, [str(tmp_path), "--yes"]).exit_code == 0
     assert _names(tmp_path) == ["a.jpg"]
+
+
+def test_16_bit_and_colour_key_transparency_survive(tmp_path: Path) -> None:
+    Image.new("I;16", (4, 4), 25600).save(tmp_path / "deep.png")
+    Image.new("L", (4, 4), 0).save(tmp_path / "clear.png", transparency=0)
+
+    assert _run(tmp_path).converted == 2
+    with Image.open(tmp_path / "deep.jpg") as img:
+        assert abs(img.getpixel((0, 0))[0] - 100) <= 1
+    with Image.open(tmp_path / "clear.png") as img:
+        assert img.getpixel((0, 0))[3] == 0
+
+
+@pytest.mark.parametrize("name", ["a.jpg", "a.tiff"])
+def test_metadata_is_kept(tmp_path: Path, name: str) -> None:
+    exif = Image.Exif()
+    exif[272] = "Camera"
+    if name == "a.jpg":  # Pillow cannot write these sub-directories to TIFF
+        exif[0x8769] = {36867: "2020:01:02 03:04:05"}
+        exif[0x8825] = {1: "N"}
+    _image(tmp_path / name, exif=exif, icc_profile=b"profile")
+
+    assert _run(tmp_path).converted == 1
+    with Image.open(tmp_path / "a.jpg") as img:
+        result = img.getexif()
+        assert result[272] == "Camera"
+        assert img.info["icc_profile"] == b"profile"
+        if name == "a.jpg":
+            assert result.get_ifd(0x8769)[36867] == "2020:01:02 03:04:05"
+            assert result.get_ifd(0x8825)[1] == "N"
+
+
+def test_output_inside_input_is_not_reconverted(tmp_path: Path) -> None:
+    _image(tmp_path / "a.png")
+
+    for _ in range(2):
+        assert _run(tmp_path, tmp_path / "out").converted == 1
+
+
+def test_megapixel_limit_is_exact(tmp_path: Path) -> None:
+    _image(tmp_path / "a.png", size=(1100, 1000))
+    cfg = ConversionConfig(path=tmp_path, max_megapixels=1)
+
+    assert convert(cfg, log=lambda _: None).failed == 1
+    assert _names(tmp_path) == ["a.png"]
+
+
+def test_cli_prints_bracketed_names(tmp_path: Path) -> None:
+    _image(tmp_path / "[red].png")
+
+    result = CliRunner().invoke(app, [str(tmp_path), "--yes"])
+
+    assert result.exit_code == 0
+    assert "[red].png" in result.output
+
+
+@pytest.mark.parametrize("has_profiles", [True, False])
+def test_cmyk_output_profile(tmp_path: Path, monkeypatch, has_profiles: bool) -> None:
+    src = tmp_path / "in"
+    src.mkdir()
+    Image.new("CMYK", (4, 4)).save(src / "a.tiff", icc_profile=b"cmyk")
+    if has_profiles:
+        (tmp_path / converter.CMYK_PROFILE).write_bytes(b"cmyk")
+        (tmp_path / converter.SRGB_PROFILE).write_bytes(b"srgb")
+    # Pillow cannot generate a CMYK profile, so stand in for the transform
+    monkeypatch.setattr(converter, "_icc_dir", lambda: tmp_path)
+    monkeypatch.setattr(ImageCms, "buildTransform", lambda *a, **k: None)
+    monkeypatch.setattr(ImageCms, "applyTransform", lambda img, _: img.convert("RGB"))
+
+    cfg = ConversionConfig(path=src, colorspace=True)
+    assert convert(cfg, log=lambda _: None).converted == 1
+    with Image.open(src / "a.jpg") as img:
+        assert img.info.get("icc_profile") == (b"srgb" if has_profiles else None)

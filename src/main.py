@@ -96,7 +96,6 @@ group_img.add_argument(
 group_img.add_argument(
     "--colorspace",
     "--cs",
-    type=bool,
     default=False,
     action=argparse.BooleanOptionalAction,
     help="convert all images to RGB color space",
@@ -121,21 +120,18 @@ group_img.add_argument(
 )
 group_img.add_argument(
     "--optimize",
-    type=bool,
     default=True,
     action=argparse.BooleanOptionalAction,
     help="attempt to compress the palette by eliminating unused colors",
 )
 group_opt.add_argument(
     "--alert",
-    type=bool,
     default=True,
     action=argparse.BooleanOptionalAction,
     help="play alert sound when finished the conversion",
 )
 group_opt.add_argument(
     "--wait",
-    type=bool,
     default=True,
     action=argparse.BooleanOptionalAction,
     help="wait for user keypress (Enter) when finished the conversion",
@@ -226,42 +222,24 @@ def process_image(args, root, filename):
     except:
         exception_files.append([root, filename])
     else:
+        save_options = dict(dpi=DPI, quality=args.quality, optimize=args.optimize)
         if args.colorspace and img.mode == "CMYK":
-            img = convert_to_srgb(img)
+            source = img
+            try:
+                img = convert_to_srgb(source)
+            finally:
+                source.close()
+            save_options["icc_profile"] = img.info["icc_profile"]
 
         img.thumbnail(MAX_SIZE, Image.Resampling(args.filter))
-        if args.colorspace:
-            if not filename.lower().endswith((".png", ".jpg", ".jpeg")):
-                new_image_path = os.path.splitext(image_path)[0] + ".jpg"
-                img.save(
-                    new_image_path,
-                    dpi=DPI,
-                    quality=args.quality,
-                    optimize=args.optimize,
-                )
-                img.close()
-                os.remove(image_path)
-            else:
-                img.save(
-                    image_path, dpi=DPI, quality=args.quality, optimize=args.optimize
-                )
-                img.close()
+        if not filename.lower().endswith((".png", ".jpg", ".jpeg")):
+            new_image_path = os.path.splitext(image_path)[0] + ".jpg"
+            img.save(new_image_path, **save_options)
+            img.close()
+            os.remove(image_path)
         else:
-            if not filename.lower().endswith((".png", ".jpg", ".jpeg")):
-                new_image_path = os.path.splitext(image_path)[0] + ".jpg"
-                img.save(
-                    new_image_path,
-                    dpi=DPI,
-                    quality=args.quality,
-                    optimize=args.optimize,
-                )
-                img.close()
-                os.remove(image_path)
-            else:
-                img.save(
-                    image_path, dpi=DPI, quality=args.quality, optimize=args.optimize
-                )
-                img.close()
+            img.save(image_path, **save_options)
+            img.close()
         converted_count += 1
 
 

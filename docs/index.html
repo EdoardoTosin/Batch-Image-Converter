@@ -27,108 +27,119 @@
 
     <link type="text/css" rel="stylesheet" href="assets/css/github-markdown.css">
     <link type="text/css" rel="stylesheet" href="assets/css/pilcrow.css">
-    <link type="text/css" rel="stylesheet" href="assets/css/hljs-github.min.css" />
+    <link type="text/css" rel="stylesheet" href="assets/css/highlight.css" />
 </head>
 
 <body>
     <article class="markdown-body">
-        <h1 align="center">
-            <sub>
-        <img src="https://raw.githubusercontent.com/EdoardoTosin/Batch-Image-Converter/main/assets/logo.png" height="38" width="38">
-    </sub> Batch Image Converter
-        </h1>
+<h1 align="center">
+    <sub>
+		<img src="https://raw.githubusercontent.com/EdoardoTosin/Batch-Image-Converter/main/assets/logo.png" height="38" width="38">
+	</sub>
+	Batch Image Converter
+</h1>
+<p align="center">
+  <a href="https://github.com/EdoardoTosin/Batch-Image-Converter/releases/latest">
+    <img src="https://raw.githubusercontent.com/EdoardoTosin/Batch-Image-Converter/main/assets/get-it-on-github.png" alt="Get it on GitHub" height=80px></a>
+</p>
+<p align="center">
+    <a href="https://github.com/EdoardoTosin/Batch-Image-Converter/actions/workflows/build.yml">
+        <img alt="Build status" src="https://img.shields.io/github/actions/workflow/status/edoardotosin/Batch-Image-Converter/build.yml?style=for-the-badge"></a>
+    <a href="https://github.com/EdoardoTosin/Batch-Image-Converter/releases/latest">
+        <img alt="Latest release" src="https://img.shields.io/github/v/release/EdoardoTosin/Batch-Image-Converter?label=Latest%20Release&style=for-the-badge"></a>
+    <img alt="Total downloads" src="https://img.shields.io/github/downloads/edoardotosin/Batch-Image-Converter/total?style=for-the-badge">
+    <a href="https://github.com/EdoardoTosin/Batch-Image-Converter/blob/main/LICENSE">
+        <img alt="License" src="https://img.shields.io/github/license/edoardotosin/Batch-Image-Converter?style=for-the-badge"></a>
+</p>
+<p>Recursively batch-convert images to JPEG or PNG, resize to fit a pixel box, and embed DPI metadata. Available as a standalone binary (no Python required) or runnable directly with <a href="https://docs.astral.sh/uv/">uv</a>.</p>
+<h2 id="features"><a class="header-link" href="#features"></a> Features</h2>
+<ul>
+<li><strong>Automatic format selection</strong> - JPEG for opaque images (RGB), PNG for images with any transparent or semi-transparent pixel (RGBA).</li>
+<li><strong>Resize without upscaling</strong> - thumbnail fit within a configurable pixel box; aspect ratio always preserved.</li>
+<li><strong>DPI metadata</strong> - written into every JPEG (JFIF header) and PNG (pHYs chunk).</li>
+<li><strong>Separate output directory</strong> - mirrors the full folder hierarchy from the input directory.</li>
+<li><strong>In-place mode</strong> - when no output directory is given, originals are overwritten; files that change format (e.g. <code>.tiff</code> → <code>.jpg</code>) are permanently deleted.</li>
+<li><strong>Case-insensitive extensions</strong> - <code>.JPG</code>, <code>.Jpg</code>, <code>.jpg</code> all match.</li>
+<li><strong>Parallel processing</strong> - <code>ThreadPoolExecutor</code> scales to all CPU cores.</li>
+<li><strong>CMYK → RGB</strong> - uses ICC profiles when present, falls back to a simple conversion automatically.</li>
+<li><strong>GUI and CLI</strong> in a single binary - no arguments opens the GUI, any argument uses the CLI.</li>
+</ul>
+<h2 id="download"><a class="header-link" href="#download"></a> Download</h2>
+<p>Pre-built binaries for Windows, Linux, and macOS are on the <a href="https://github.com/EdoardoTosin/Batch-Image-Converter/releases/latest">Releases</a> page. No Python or dependencies required.</p>
+<ul>
+<li><strong>Windows</strong> - double-click <code>batch-image-converter.exe</code> for the GUI, or run from a terminal for the CLI.</li>
+<li><strong>Linux / macOS</strong> - <code>chmod +x batch-image-converter &amp;&amp; ./batch-image-converter</code></li>
+</ul>
+<h2 id="run-from-source"><a class="header-link" href="#run-from-source"></a> Run from source</h2>
+<p>Requires <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>.</p>
+<pre class="highlight"><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/EdoardoTosin/Batch-Image-Converter.git
+<span class="nb">cd</span><span class="w"> </span>Batch-Image-Converter
 
-        <p align="center">
-            <a href="https://github.com/EdoardoTosin/Batch-Image-Converter/releases/latest">
-                <img src="https://raw.githubusercontent.com/EdoardoTosin/Batch-Image-Converter/main/assets/get-it-on-github.png" alt="Get it on GitHub" height=80px></a>
-        </p>
+uv<span class="w"> </span>run<span class="w"> </span>batch-image-converter<span class="w">                          </span><span class="c1"># GUI</span>
+uv<span class="w"> </span>run<span class="w"> </span>batch-image-converter<span class="w"> </span>./photos<span class="w"> </span>--dpi<span class="w"> </span><span class="m">300</span><span class="w">       </span><span class="c1"># CLI, in-place</span>
+uv<span class="w"> </span>run<span class="w"> </span>batch-image-converter<span class="w"> </span>./photos<span class="w"> </span>-o<span class="w"> </span>./out<span class="w"> </span>--dpi<span class="w"> </span><span class="m">300</span><span class="w">  </span><span class="c1"># CLI, separate output</span>
+</code></pre>
 
-        <p align="center">
-            <a href="https://github.com/EdoardoTosin/Batch-Image-Converter/actions/workflows/build.yml">
-                <img alt="GitHub Workflow Status" src="https://img.shields.io/github/actions/workflow/status/edoardotosin/Batch-Image-Converter/build.yml?style=for-the-badge"></a>
-            <a href="https://github.com/EdoardoTosin/Batch-Image-Converter/releases/latest">
-                <img alt="GitHub release (latest SemVer)" src="https://img.shields.io/github/v/release/EdoardoTosin/Batch-Image-Converter?label=Latest%20Release&style=for-the-badge"></a>
-            <img alt="GitHub all releases" src="https://img.shields.io/github/downloads/edoardotosin/Batch-Image-Converter/total?style=for-the-badge">
-            <a href="https://edoardotosin.github.io/Batch-Image-Converter">
-                <img alt="GitHub deployments" src="https://img.shields.io/github/deployments/edoardotosin/Batch-Image-Converter/github-pages?label=DEPLOYMENT&style=for-the-badge"></a>
-            <a href="https://github.com/EdoardoTosin/Batch-Image-Converter/blob/main/LICENSE">
-                <img alt="GitHub" src="https://img.shields.io/github/license/edoardotosin/Batch-Image-Converter?style=for-the-badge"></a>
-        </p>
+<h2 id="build-a-binary"><a class="header-link" href="#build-a-binary"></a> Build a binary</h2>
+<p>The same command works on Linux and Windows. Build on the system you are targeting, as Nuitka does not cross-compile.</p>
+<pre class="highlight"><code>uv<span class="w"> </span>run<span class="w"> </span>tools/build.py
+<span class="c1"># output: dist/batch-image-converter[.exe]</span>
+</code></pre>
 
-        <h2 id="summary">
-            <a class="header-link" href="#summary"></a>Summary</h2>
-        <p>Python script that enables users to convert images to a specific dpi, maximum long side resolution, and RGB color space. It supports various file types and provides a user-friendly CLI for easy usage. Additionally, it offers precompiled binaries for Linux, Windows, and Mac platforms, allowing users to run the script without installing Python or any dependencies.</p>
-        <p class="img-container"><img src="https://raw.githubusercontent.com/EdoardoTosin/Batch-Image-Converter/main/assets/output.jpg" alt="Output"></p>
-        <h2 id="features">
-            <a class="header-link" href="#features"></a>Features</h2>
-        <ul class="list">
-            <li>Convert images to a specific dpi and maximum long side resolution (Default: 72dpi, 1000px).</li>
-            <li>Convert images to RGB color space (Important: ICC colour profiles are not used for this conversion so switching between different formats may result in incorrect colours).</li>
-            <li>Downscale images using different filters.</li>
-            <li>Compress the palette by eliminating unused colors.</li>
-            <li>Alert user upon completion of conversion.</li>
-            <li>Wait for user keypress upon completion of conversion.</li>
-        </ul>
-        <h2 id="method-1-download-release-binary">
-            <a class="header-link" href="#method-1-download-release-binary"></a>Method 1: Download release binary</h2>
-        <p>There are precompiled binaries for Linux, Windows, and Mac. These binary files allow you to run the script without installing Python or any dependencies. You can download these binaries from the <a href="https://github.com/EdoardoTosin/Batch-Image-Converter/releases/latest">Releases</a> page. After downloading, simply run the binary file to start using the script.</p>
-        <h2 id="method-2-build-release-binary">
-            <a class="header-link" href="#method-2-build-release-binary"></a>Method 2: Build release binary</h2>
-        <p>If you wish to manually build the binaries, the repository contains scripts to do so for both Windows and Linux platforms. </p>
-        <p>For Windows, from the <code>Batch-Image-Converter</code> directory run <code>buildWin.ps1</code> PowerShell script as followed:</p>
-        <pre class="hljs"><code>git clone https://github.com/EdoardoTosin/Batch<span class="hljs-literal">-Image</span><span class="hljs-literal">-Converter</span>.git
-<span class="hljs-built_in">cd</span> Batch<span class="hljs-literal">-Image</span><span class="hljs-literal">-Converter</span>
-.\tools\buildWin.ps1</code></pre>
-        <p>For Linux, from the <code>Batch-Image-Converter</code> directory run <code>buildLinux.ps1</code> bash script as followed:</p>
-        <pre class="hljs"><code>git <span class="hljs-built_in">clone</span> https://github.com/EdoardoTosin/Batch-Image-Converter.git
-<span class="hljs-built_in">cd</span> Batch-Image-Converter
-./tools/buildLinux.sh</code></pre>
-        <p>These scripts will automatically build the binaries for the corresponding platform.</p>
-        <h2 id="method-3-run-with-python3">
-            <a class="header-link" href="#method-3-run-with-python3"></a>Method 3: Run with Python3</h2>
-        <p>First, clone the repository:</p>
-        <pre class="hljs"><code>git <span class="hljs-built_in">clone</span> https://github.com/EdoardoTosin/Batch-Image-Converter.git</code></pre>
-        <p>Next, navigate into the cloned repository:</p>
-        <pre class="hljs"><code><span class="hljs-built_in">cd</span> Batch-Image-Converter</code></pre>
-        <p>Afterwards, install the required Python packages using the <code>requirements.txt</code> file:</p>
-        <pre class="hljs"><code>pip3 install -r requirements.txt</code></pre>
-        <p>Once you have installed the required packages and are ready to run the script, you need to move the <code>main.py</code> file from the <code>src</code> directory into the folder where you want to convert images.</p>
-        <p>On Linux, use the <code>mv</code> command:</p>
-        <pre class="hljs"><code>mv src/main.py /path/to/your/folder</code></pre>
-        <p>On Windows, use the <code>move</code> command:</p>
-        <pre class="hljs"><code><span class="hljs-built_in">Move-Item</span> <span class="hljs-literal">-Path</span> <span class="hljs-string">&quot;src\main.py&quot;</span> <span class="hljs-literal">-Destination</span> <span class="hljs-string">&quot;\path\to\your\folder&quot;</span></code></pre>
-        <p>After moving the <code>main.py</code> file, navigate to the folder where you moved the file and run the script:</p>
-        <p>On Linux:</p>
-        <pre class="hljs"><code><span class="hljs-built_in">cd</span> /path/to/your/folder
-python3 main.py --<span class="hljs-built_in">help</span></code></pre>
-        <p>On Windows:</p>
-        <pre class="hljs"><code><span class="hljs-built_in">cd</span> \path\to\your\folder
-python main.py -<span class="hljs-literal">-help</span></code></pre>
-        <h2 id="usage">
-            <a class="header-link" href="#usage"></a>Usage</h2>
-        <p>The script takes several command line arguments:</p>
-        <ul class="list">
-            <li><code>-p</code> or <code>--path</code>: Specify the directory where the images are located. Defaults to the current directory.</li>
-            <li><code>-d</code> or <code>--dpi</code>: Specify the pixel density in pixels per inch (dpi). Must be in the range 1-1000. Defaults to 72.</li>
-            <li><code>-s</code> or <code>--size</code>: Specify the maximum resolution of the image (long side) in pixels. For downscaling only. Must be in the range 1-10000. Defaults to 1000.</li>
-            <li><code>-f</code> or <code>--filter</code>: Specify the type of filter used for downscaling. Must be an integer in the range 0-5. Defaults to 0 (Nearest). (<a href="https://pillow.readthedocs.io/en/stable/handbook/concepts.html#filters-comparison-table">Filters comparison table</a>)</li>
-            <li><code>--colorspace</code> or <code>--cs</code>: Convert all images to RGB color space.</li>
-            <li><code>-q</code> or <code>--quality</code>: Specify the quality of output images. Must be in the range 1-100. Values above 95 should be avoided. Defaults to 80.</li>
-            <li><code>-m</code> or <code>--max-image-mpixels</code>: Specify the maximum images resolution allowed in Megapixel. Defaults to 0 (None).</li>
-            <li><code>--optimize</code>: Attempt to compress the palette by eliminating unused colors.</li>
-            <li><code>--alert</code>: Play alert sound when finished the conversion.</li>
-            <li><code>--wait</code>: Wait for user keypress (Enter) when finished the conversion.</li>
-        </ul>
-        <h2 id="security-policy">
-            <a class="header-link" href="#security-policy"></a>Security Policy</h2>
-        <p>For more details see the <a href="https://github.com/EdoardoTosin/Batch-Image-Converter/blob/main/SECURITY.md">SECURITY</a> file.</p>
-        <h2 id="contributing">
-            <a class="header-link" href="#contributing"></a>Contributing</h2>
-        <p>See <a href="https://github.com/EdoardoTosin/Batch-Image-Converter/tree/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
-        <h2 id="license">
-            <a class="header-link" href="#license"></a>License</h2>
-        <p>This software is released under the terms of the GNU General Public License v3.0. See the <a href="https://github.com/EdoardoTosin/Batch-Image-Converter/tree/main/LICENSE">LICENSE</a> file for further information.</p>
-    </article>
+<ul>
+<li><strong>Linux</strong> needs a C compiler and <code>patchelf</code> (Debian/Ubuntu: <code>sudo apt install build-essential patchelf libxcb-cursor0</code>).</li>
+<li><strong>Windows</strong> uses the MSVC Build Tools if installed, otherwise Nuitka downloads a compiler on first build.</li>
+</ul>
+<p>uv installs the Python version from <code>.python-version</code> and the dependencies locked in <code>uv.lock</code>. To upgrade them, run <code>uv lock --upgrade</code> and commit the result.</p>
+<h2 id="cli-reference"><a class="header-link" href="#cli-reference"></a> CLI reference</h2>
+<pre><code>Usage: batch-image-converter [OPTIONS] [INPUT_DIR]
+
+  Convert every supported image under INPUT_DIR recursively.
+  Output format per file: PNG (transparent pixels) or JPG (opaque).
+  DPI metadata always written. Folder hierarchy preserved with -o.
+
+Arguments:
+  [INPUT_DIR]  Source directory  [default: current directory]
+
+Options:
+  -o, --output          PATH   Output directory (mirrors INPUT_DIR hierarchy).
+                               Omit for in-place - originals overwritten;
+                               originals deleted on format change.
+  -d, --dpi             INT    DPI written into JPEG/PNG metadata [default: 72]
+                               range: 1–1000
+  -s, --size            INT    Longest side in pixels, downscale only
+                               [default: 1000]  range: 1–10000
+  -f, --filter          INT    Resampling filter [default: 0]  range: 0–5
+                               0 Nearest  1 Lanczos   2 Bilinear
+                               3 Bicubic  4 Box       5 Hamming
+  -q, --quality         INT    JPEG output quality [default: 80]  range: 1–100
+  -m, --max-megapixels  FLOAT  Skip inputs larger than N MP [default: 0 = off]
+  --colorspace / --no-colorspace   ICC-profile CMYK→RGB  [default: no]
+  --cs       / --no-cs             (alias)
+  --optimize / --no-optimize       Palette optimisation   [default: yes]
+  --alert    / --no-alert          Terminal bell on finish [default: no]
+  -y, --yes                        Skip the in-place confirmation [default: no]
+  --help
+</code></pre>
+<blockquote>
+<p><strong>In-place warning</strong> - the CLI asks for confirmation before converting in-place (use <code>--yes</code> in scripts). The GUI shows a confirmation dialog with a Cancel button. Always keep a backup of files you cannot re-create.</p>
+</blockquote>
+<h2 id="file-safety"><a class="header-link" href="#file-safety"></a> File safety</h2>
+<ul>
+<li>Existing files are never overwritten, except a source being converted in-place. Name clashes get a suffix (<code>a_1.jpg</code>).</li>
+<li>Multi-page and animated images are skipped and reported as failed.</li>
+</ul>
+<h2 id="icc-colour-profiles"><a class="header-link" href="#icc-colour-profiles"></a> ICC colour profiles</h2>
+<p>Place <code>USWebCoatedSWOP.icc</code> and <code>sRGB.icc</code> next to the binary (or in the working directory when using <code>uv run</code>) to enable accurate CMYK → RGB conversion. Without them a simple fallback conversion is used automatically.</p>
+<h2 id="version"><a class="header-link" href="#version"></a> Version</h2>
+<p>The single source of truth for the version is <code>src/batch_image_converter/__init__.py</code>. <code>pyproject.toml</code> and the build script both read it from there - update <code>__version__</code> in that one file to release a new version.</p>
+<h2 id="security-policy"><a class="header-link" href="#security-policy"></a> Security Policy</h2>
+<p>See <a href="https://github.com/EdoardoTosin/Batch-Image-Converter/blob/main/SECURITY.md">SECURITY.md</a>.</p>
+<h2 id="contributing"><a class="header-link" href="#contributing"></a> Contributing</h2>
+<p>See <a href="https://github.com/EdoardoTosin/Batch-Image-Converter/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
+<h2 id="license"><a class="header-link" href="#license"></a> License</h2>
+<p>Released under the GNU General Public License v3.0. See <a href="https://github.com/EdoardoTosin/Batch-Image-Converter/blob/main/LICENSE">LICENSE</a>.</p>
+</article>
 </body>
 
 </html>

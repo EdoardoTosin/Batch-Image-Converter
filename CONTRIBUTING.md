@@ -33,5 +33,8 @@
 1. *Fork the repository.*
 2. *Clone it to your local machine to work with the Project.*
 3. *Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run the app with `uv run batch-image-converter`. To build a binary, see the [README](README.md#build-a-binary).*
+
+> *The [project page](https://edoardotosin.github.io/Batch-Image-Converter) is generated from `README.md`. After editing the README, run `uv run tools/docs.py` and commit `docs/index.html`.*
+
 4. *Open the Project in the Editor of your choice.*
 5. *Congratulations, you are now ready to Contribute.* 🎉

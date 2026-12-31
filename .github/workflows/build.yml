@@ -8,18 +8,18 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  # ── 1. Validate tag and create the GitHub release ─────────────────────────
-  create-release:
-    name: Create release
-    if: startsWith(github.ref, 'refs/tags/v')
+  # ── 1. Validate the tag ───────────────────────────────────────────────────
+  verify:
+    name: Verify version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
       - name: Verify tag matches package version
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           pkg_ver=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/batch_image_converter/__init__.py)
           tag_ver="${GITHUB_REF_NAME#v}"
@@ -28,20 +28,10 @@ jobs:
             exit 1
           fi
 
-      - name: Create GitHub release
-        uses: softprops/action-gh-release@v2
-        with:
-          name: "Batch Image Converter ${{ github.ref_name }}"
-          generate_release_notes: true
-          draft: false
-          prerelease: ${{ contains(github.ref_name, '-') }}
-
-  # ── 2. Build binaries and attach them to the release ──────────────────────
+  # ── 2. Build and test binaries ────────────────────────────────────────────
   build:
     name: Build (${{ matrix.os }})
-    needs: create-release
-    # Also runs when create-release is skipped (pull requests, manual runs)
-    if: ${{ !cancelled() && needs.create-release.result != 'failure' }}
+    needs: verify
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -57,8 +47,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
+          version: "0.14.0"
           enable-cache: true
 
       - name: Install system dependencies (Linux)
@@ -103,8 +94,41 @@ jobs:
         if: runner.os != 'Windows'
         run: tar -czf dist/${{ matrix.archive }} -C dist batch-image-converter
 
-      - name: Upload artifact to release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
         with:
-          files: dist/${{ matrix.archive }}
+          name: ${{ matrix.archive }}
+          path: dist/${{ matrix.archive }}
+          if-no-files-found: error
+
+  # ── 3. Publish the release, only once every build has passed ──────────────
+  release:
+    name: Publish release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Prepare checksums and release notes
+        run: |
+          (cd dist && sha256sum batch-image-converter-* > SHA256SUMS)
+          ver="${GITHUB_REF_NAME#v}"
+          awk -v ver="$ver" '/^## /{found = ($2 == ver); next} found' CHANGELOG.md > notes.md
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v3
+        with:
+          name: "Batch Image Converter ${{ github.ref_name }}"
+          body_path: notes.md
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          fail_on_unmatched_files: true
+          files: dist/*

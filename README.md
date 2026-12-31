@@ -97,10 +97,16 @@ Options:
   --cs       / --no-cs             (alias)
   --optimize / --no-optimize       Palette optimisation   [default: yes]
   --alert    / --no-alert          Terminal bell on finish [default: no]
+  -y, --yes                        Skip the in-place confirmation [default: no]
   --help
 ```
 
-> **In-place warning** - the CLI prints a warning before converting in-place. The GUI shows a confirmation dialog with a Cancel button. Always keep a backup of files you cannot re-create.
+> **In-place warning** - the CLI asks for confirmation before converting in-place (use `--yes` in scripts). The GUI shows a confirmation dialog with a Cancel button. Always keep a backup of files you cannot re-create.
+
+## File safety
+
+- Existing files are never overwritten, except a source being converted in-place. Name clashes get a suffix (`a_1.jpg`).
+- Multi-page and animated images are skipped and reported as failed.
 
 ## ICC colour profiles
 

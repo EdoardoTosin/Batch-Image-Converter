@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QThread, Signal
-from PySide6.QtGui import QFont, QTextCursor
+from PySide6.QtGui import QCloseEvent, QFont, QTextCursor
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -31,7 +31,7 @@ from PySide6.QtWidgets import (
 
 from . import __version__
 from .constants import FILTER_NAMES
-from .converter import ConversionConfig, ConversionResult, convert
+from .converter import ConversionConfig, ConversionResult, convert, is_inplace
 
 # ── Worker thread ──────────────────────────────────────────────────────────────
 
@@ -265,8 +265,10 @@ class _MainWindow(QMainWindow):
             self._out_edit.setText(d)
 
     def _build_config(self) -> ConversionConfig | None:
-        input_path = Path(self._path_edit.text().strip())
-        if not input_path.is_dir():
+        in_text = self._path_edit.text().strip()
+        input_path = Path(in_text).resolve()
+        # An empty field must not silently mean the current directory
+        if not in_text or not input_path.is_dir():
             QMessageBox.warning(
                 self, "Invalid input directory", f"Not a directory:\n{input_path}"
             )
@@ -275,7 +277,7 @@ class _MainWindow(QMainWindow):
         out_text = self._out_edit.text().strip()
         output_path = Path(out_text) if out_text else None
 
-        if output_path is not None and output_path == input_path:
+        if output_path is not None and is_inplace(input_path, output_path):
             output_path = None  # treat as in-place
 
         return ConversionConfig(
@@ -299,8 +301,8 @@ class _MainWindow(QMainWindow):
             reply = QMessageBox.warning(
                 self,
                 "In-place conversion",
-                "No output directory is set.\n\n"
-                "Every image will be converted in-place:\n"
+                f"Folder: {cfg.path}\n\n"
+                "Every image in it and its subfolders will be converted in-place:\n"
                 "  • Originals are overwritten with the converted file.\n"
                 "  • If the format changes (e.g. TIFF → JPEG), the original\n"
                 "    file is permanently deleted - this cannot be undone.\n\n"
@@ -327,6 +329,24 @@ class _MainWindow(QMainWindow):
         if self._worker:
             self._worker.cancel()
         self._cancel_btn.setEnabled(False)
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        if self._worker and self._worker.isRunning():
+            reply = QMessageBox.question(
+                self,
+                "Conversion running",
+                "Stop the conversion and close?\n\n"
+                "Files already converted stay converted.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                event.ignore()
+                return
+            self._worker.finished.disconnect()
+            self._worker.cancel()
+            self._worker.wait()
+        event.accept()
 
     def _append_log(self, msg: str) -> None:
         self._log.appendPlainText(msg)

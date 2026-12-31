@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import dataclasses
+import os
+import shutil
+import threading
 import time
+import uuid
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Callable
 
-from PIL import Image, ImageCms
+from PIL import Image, ImageCms, ImageOps
 
 from .constants import FILTER_MAP, FILETYPE, CMYK_PROFILE, SRGB_PROFILE
 
@@ -88,10 +92,43 @@ def _has_transparency(img: Image.Image) -> bool:
 # ── Path helpers ───────────────────────────────────────────────────────────────
 
 
-def _is_inplace(cfg: ConversionConfig) -> bool:
-    if cfg.output_path is None:
+def is_inplace(path: Path, output_path: Path | None) -> bool:
+    """Return True if converting would write into the input directory itself."""
+    if output_path is None:
         return True
-    return cfg.output_path.resolve() == cfg.path.resolve()
+    if output_path.exists() and path.exists():
+        return output_path.samefile(path)
+    return output_path.resolve() == path.resolve()
+
+
+def _is_inplace(cfg: ConversionConfig) -> bool:
+    return is_inplace(cfg.path, cfg.output_path)
+
+
+def _same_file(a: Path, b: Path) -> bool:
+    return a.exists() and b.exists() and a.samefile(b)
+
+
+def _claim_path(
+    cfg: ConversionConfig, src: Path, out: Path, claimed: set[str], lock: threading.Lock
+) -> Path:
+    """
+    Reserve a destination that does not overwrite any other file.
+
+    Only an in-place conversion may replace a file, and only its own source.
+    Clashes get a numeric suffix: a.jpg, a_1.jpg, a_2.jpg, ...
+    """
+    candidate = out
+    number = 0
+    with lock:
+        while str(candidate).lower() in claimed or (
+            os.path.lexists(candidate)
+            and not (_is_inplace(cfg) and _same_file(candidate, src))
+        ):
+            number += 1
+            candidate = out.with_name(f"{out.stem}_{number}{out.suffix}")
+        claimed.add(str(candidate).lower())
+    return candidate
 
 
 def _out_path(cfg: ConversionConfig, src: Path, suffix: str) -> Path:
@@ -118,10 +155,21 @@ def _process(
     cfg: ConversionConfig,
     src: Path,
     log: Callable[[str], None],
+    claimed: set[str],
+    lock: threading.Lock,
 ) -> bool:
     """Process a single image file. Returns True on success."""
+    tmp: Path | None = None
     try:
         with Image.open(src) as img:
+            # Saving would keep only the first frame. MPO (camera JPEG) is exempt:
+            # its first frame is the photo itself.
+            if getattr(img, "n_frames", 1) > 1 and img.format != "MPO":
+                raise ValueError("skipped, multi-page or animated image")
+
+            # Apply the EXIF rotation, which is not carried over to the output
+            img = ImageOps.exif_transpose(img)
+
             # 1. Normalise CMYK → RGB before any alpha check
             if img.mode == "CMYK":
                 img = _to_rgb(img) if cfg.colorspace else img.convert("RGB")
@@ -146,15 +194,29 @@ def _process(
             # 4. Resolve destination and ensure parent dirs exist
             out = _out_path(cfg, src, out_suffix)
             out.parent.mkdir(parents=True, exist_ok=True)
+            out = _claim_path(cfg, src, out, claimed, lock)
+            replaces_source = _same_file(out, src)
+            if replaces_source and not os.access(src, os.W_OK):
+                raise PermissionError("file is read-only")
 
-            # 5. Save with DPI metadata
+            # 5. Save with DPI metadata to a temporary file first, so a failed
+            #    or interrupted save never damages an existing file
+            tmp = out.with_name(f".{uuid.uuid4().hex}.tmp")
             img.save(
-                out,
+                tmp,
+                format="PNG" if out_suffix == ".png" else "JPEG",
                 **_save_kwargs(out_suffix, cfg.dpi, cfg.quality, cfg.optimize),
             )
 
+        if replaces_source:
+            shutil.copymode(src, tmp)
+            # Write through symlinks instead of replacing the link itself
+            os.replace(tmp, out.resolve())
+        else:
+            os.replace(tmp, out)
+
         # 6. In-place: delete original only when the path changed (format conversion)
-        if _is_inplace(cfg) and out.resolve() != src.resolve():
+        if _is_inplace(cfg) and not replaces_source:
             src.unlink()
 
         label = f"{src.name} → {out.name}" if out.name != src.name else src.name
@@ -162,6 +224,8 @@ def _process(
         return True
 
     except Exception as exc:  # noqa: BLE001
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)
         log(f"  ✗ {src.name}: {exc}")
         return False
 
@@ -210,9 +274,12 @@ def convert(
     start = time.perf_counter()
     result = ConversionResult()
 
+    claimed: set[str] = set()
+    lock = threading.Lock()
+
     with ThreadPoolExecutor() as pool:
         futures: dict[Future[bool], Path] = {
-            pool.submit(_process, cfg, f, log): f for f in files
+            pool.submit(_process, cfg, f, log, claimed, lock): f for f in files
         }
         for future in as_completed(futures):
             if is_cancelled and is_cancelled():

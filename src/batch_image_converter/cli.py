@@ -20,7 +20,7 @@ from rich.progress import (
 from rich.table import Table
 
 from .constants import FILTER_NAMES
-from .converter import ConversionConfig, ConversionResult, convert
+from .converter import ConversionConfig, ConversionResult, convert, is_inplace
 
 app = typer.Typer(
     name="batch-image-converter",
@@ -124,6 +124,12 @@ def convert_images(
         bool,
         typer.Option("--alert/--no-alert", help="Ring terminal bell when finished"),
     ] = False,
+    yes: Annotated[
+        bool,
+        typer.Option(
+            "--yes", "-y", help="Do not ask for confirmation before in-place conversion"
+        ),
+    ] = False,
 ) -> None:
     """
     Convert every supported image under INPUT_DIR recursively.
@@ -137,6 +143,8 @@ def convert_images(
     if output_dir is not None:
         output_path: Path | None = output_dir.resolve()
         # Output dir need not exist yet - converter will create it
+        if is_inplace(input_path, output_path):
+            output_path = None
     else:
         output_path = None
 
@@ -174,6 +182,9 @@ def convert_images(
             "[yellow]Warning:[/] Quality > 95 rarely improves perceived quality "
             "and significantly increases file size."
         )
+
+    if output_path is None and not yes:
+        typer.confirm("Continue with in-place conversion?", default=False, abort=True)
 
     # ── Conversion ────────────────────────────────────────────────────────────
     cfg = ConversionConfig(

@@ -79,6 +79,9 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
+      - name: Run tests
+        run: uv run --locked pytest
+
       - name: Build binary
         env:
           NUITKA_CACHE_DIR: ${{ runner.temp }}/nuitka-cache

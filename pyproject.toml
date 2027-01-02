@@ -23,6 +23,7 @@ batch-image-converter = "batch_image_converter.__main__:main"
 [tool.uv]
 required-version = ">=0.9.17"
 exclude-newer = "7 days"
+default-groups = ["dev", "docs"]
 
 [tool.hatch.version]
 path = "src/batch_image_converter/__init__.py"
@@ -31,6 +32,11 @@ path = "src/batch_image_converter/__init__.py"
 packages = ["src/batch_image_converter"]
 
 [dependency-groups]
+docs = [
+    "markdown-it-py>=4.4.0",
+    "mdit-py-plugins>=0.5.0",
+    "pygments>=2.19",
+]
 dev = [
     "nuitka>=4.4.4",
     "ordered-set>=4.1.0",

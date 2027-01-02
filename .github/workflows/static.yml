@@ -7,7 +7,8 @@ on:
       - "README.md"
       - "docs/**"
       - "pyproject.toml"
-      - "tools/docs.py*"
+      - "tools/docs.py"
+      - "uv.lock"
       - ".github/workflows/static.yml"
   # Pull requests only build the page, to catch errors before merging
   pull_request:
@@ -27,7 +28,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
 
       - name: Build page
-        run: uv run --locked tools/docs.py
+        run: uv run --locked --only-group docs tools/docs.py
 
       # The committed page must match the README
       - name: Check docs/index.html is up to date

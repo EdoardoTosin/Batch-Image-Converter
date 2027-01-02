@@ -1,20 +1,9 @@
 #!/usr/bin/env python3
-# /// script
-# requires-python = ">=3.11"
-# dependencies = [
-#     "markdown-it-py>=4",
-#     "mdit-py-plugins>=0.5",
-#     "pygments>=2.19",
-# ]
-#
-# [tool.uv]
-# exclude-newer = "7 days"
-# ///
 """
 Update the article in docs/index.html from README.md; the rest of the page is kept.
 
 Usage (from project root):
-    uv run tools/docs.py
+    uv run --only-group docs tools/docs.py
 """
 from __future__ import annotations
 

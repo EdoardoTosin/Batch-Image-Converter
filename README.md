@@ -66,7 +66,7 @@ uv run tools/build.py
 - **Linux** needs a C compiler and `patchelf` (Debian/Ubuntu: `sudo apt install build-essential patchelf libxcb-cursor0`).
 - **Windows** uses the MSVC Build Tools if installed, otherwise Nuitka downloads a compiler on first build.
 
-uv installs the Python version from `.python-version` and the dependencies locked in `uv.lock`. To upgrade them, run `uv lock --upgrade` and commit the result. Releases younger than 7 days are ignored, to limit exposure to compromised packages.
+uv installs the Python version from `.python-version` and the dependencies locked in `uv.lock`. To upgrade all of them, including the build, test and docs tools, run `uv lock --upgrade` and commit `uv.lock`. Releases younger than 7 days are ignored, to limit exposure to compromised packages.
 
 ## CLI reference
 

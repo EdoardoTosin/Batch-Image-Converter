@@ -90,7 +90,7 @@ uv<span class="w"> </span>run<span class="w"> </span>batch-image-converter<span 
 <li><strong>Linux</strong> needs a C compiler and <code>patchelf</code> (Debian/Ubuntu: <code>sudo apt install build-essential patchelf libxcb-cursor0</code>).</li>
 <li><strong>Windows</strong> uses the MSVC Build Tools if installed, otherwise Nuitka downloads a compiler on first build.</li>
 </ul>
-<p>uv installs the Python version from <code>.python-version</code> and the dependencies locked in <code>uv.lock</code>. To upgrade them, run <code>uv lock --upgrade</code> and commit the result. Releases younger than 7 days are ignored, to limit exposure to compromised packages.</p>
+<p>uv installs the Python version from <code>.python-version</code> and the dependencies locked in <code>uv.lock</code>. To upgrade all of them, including the build, test and docs tools, run <code>uv lock --upgrade</code> and commit <code>uv.lock</code>. Releases younger than 7 days are ignored, to limit exposure to compromised packages.</p>
 <h2 id="cli-reference"><a class="header-link" href="#cli-reference"></a> CLI reference</h2>
 <pre><code>Usage: batch-image-converter [OPTIONS] [INPUT_DIR]
 

@@ -6,6 +6,9 @@
 #     "mdit-py-plugins>=0.5",
 #     "pygments>=2.19",
 # ]
+#
+# [tool.uv]
+# exclude-newer = "7 days"
 # ///
 """
 Update the article in docs/index.html from README.md; the rest of the page is kept.

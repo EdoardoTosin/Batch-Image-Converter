@@ -146,20 +146,45 @@ def test_cli_prints_bracketed_names(tmp_path: Path) -> None:
     assert "[red].png" in result.output
 
 
-@pytest.mark.parametrize("has_profiles", [True, False])
-def test_cmyk_output_profile(tmp_path: Path, monkeypatch, has_profiles: bool) -> None:
+@pytest.mark.parametrize(
+    ("embedded", "has_swop", "expected"),
+    [(b"own", True, b"own"), (None, True, b"swop"), (None, False, None)],
+)
+def test_cmyk_profile_selection(
+    tmp_path: Path, monkeypatch, embedded, has_swop, expected
+) -> None:
     src = tmp_path / "in"
     src.mkdir()
-    Image.new("CMYK", (4, 4)).save(src / "a.tiff", icc_profile=b"cmyk")
-    if has_profiles:
-        (tmp_path / converter.CMYK_PROFILE).write_bytes(b"cmyk")
-        (tmp_path / converter.SRGB_PROFILE).write_bytes(b"srgb")
-    # Pillow cannot generate a CMYK profile, so stand in for the transform
+    Image.new("CMYK", (4, 4)).save(src / "a.tiff", icc_profile=embedded)
+    if has_swop:
+        (tmp_path / converter.CMYK_PROFILE).write_bytes(b"swop")
+
+    # Pillow cannot generate a CMYK profile, so stand in for ImageCms
+    class Profile:
+        def __init__(self, source) -> None:
+            if isinstance(source, str):
+                self.data = Path(source).read_bytes()
+            elif hasattr(source, "getvalue"):
+                self.data = source.getvalue()
+            else:
+                self.data = b"srgb"
+
+        def tobytes(self) -> bytes:
+            return self.data
+
+    used: list[bytes] = []
     monkeypatch.setattr(converter, "_icc_dir", lambda: tmp_path)
-    monkeypatch.setattr(ImageCms, "buildTransform", lambda *a, **k: None)
+    monkeypatch.setattr(ImageCms, "ImageCmsProfile", Profile)
+    monkeypatch.setattr(
+        ImageCms, "buildTransform", lambda source, *a, **k: used.append(source.data)
+    )
     monkeypatch.setattr(ImageCms, "applyTransform", lambda img, _: img.convert("RGB"))
 
+    messages: list[str] = []
     cfg = ConversionConfig(path=src, colorspace=True)
-    assert convert(cfg, log=lambda _: None).converted == 1
+    assert convert(cfg, log=messages.append).converted == 1
+
+    assert used == ([expected] if expected else [])
+    assert any("no usable CMYK profile" in m for m in messages) is (expected is None)
     with Image.open(src / "a.jpg") as img:
-        assert img.info.get("icc_profile") == (b"srgb" if has_profiles else None)
+        assert img.info.get("icc_profile") == (b"srgb" if expected else None)

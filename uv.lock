@@ -2,6 +2,10 @@ version = 1
 revision = 5
 requires-python = ">=3.11"
 
+[options]
+exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for backwards compatibility when using relative exclude-newer values.
+exclude-newer-span = "P7D"
+
 [[package]]
 name = "annotated-doc"
 version = "0.0.7"
@@ -13,11 +17,11 @@ wheels = [
 
 [[package]]
 name = "annotated-types"
-version = "0.9.0"
+version = "0.8.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/e6/03/54b10bdbc876e04212438dcc5701ed3f5baa5c4ad0ab0af981ffb2479754/annotated_types-0.9.0.tar.gz", hash = "sha256:11f17b0eb9a5cfd57c449c85cc6e642cd0f741ed77b0f9edd66b90d1b693aeb4", size = 30692, upload-time = "2026-12-28T01:24:27.302Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5f/56/a8120250d128bed162cd73c76d45f6ef9991f3e068f62a8ee060afa3104a/annotated_types-0.8.0.tar.gz", hash = "sha256:13b2beaad985e05e2d6407ee4c4f35590b11f8d693a258a561055cac8f64cab7", size = 15893, upload-time = "2026-07-23T20:16:13.995Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/55/0d/2169574afa94e34f477ceba1e739ae508ddc920b8a54c9e8fa6427054fda/annotated_types-0.9.0-py3-none-any.whl", hash = "sha256:aaec44242fa1ca64010f6ee8b9f5c19108ad9d0ffed1bdf51a6676c639261ed0", size = 13501, upload-time = "2026-12-28T01:24:25.694Z" },
+    { url = "https://files.pythonhosted.org/packages/99/91/8acff4f5e50511b911bbccb72b8628a49c68ce14148cd9f6431094859a90/annotated_types-0.8.0-py3-none-any.whl", hash = "sha256:f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0", size = 13427, upload-time = "2026-07-23T20:16:12.938Z" },
 ]
 
 [[package]]
@@ -43,15 +47,15 @@ requires-dist = [
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "pyside6-essentials", specifier = ">=6.12.0" },
     { name = "rich", specifier = ">=15.0.0" },
-    { name = "typer", specifier = ">=0.29.1" },
+    { name = "typer", specifier = ">=0.29.5" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "nuitka", specifier = ">=2.4" },
-    { name = "ordered-set", specifier = ">=4.1" },
+    { name = "nuitka", specifier = ">=4.4.4" },
+    { name = "ordered-set", specifier = ">=4.1.0" },
     { name = "pytest", specifier = ">=9.2.0" },
-    { name = "zstandard", specifier = ">=0.22" },
+    { name = "zstandard", specifier = ">=0.26.0" },
 ]
 
 [[package]]
@@ -443,7 +447,7 @@ wheels = [
 
 [[package]]
 name = "typer"
-version = "0.34.0"
+version = "0.29.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
@@ -451,11 +455,10 @@ dependencies = [
     { name = "pydantic" },
     { name = "rich" },
     { name = "shellingham" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f3/46/5ead6e38b6db53bc6624babc33d599a1823e2f8176bc65bac179a91d0130/typer-0.34.0.tar.gz", hash = "sha256:61cb083a192423e053bdf341f0d52b65112bf057681fffec5874fc4a301d19b9", size = 218644, upload-time = "2026-12-30T18:08:26.943Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a8/84/3551659d0d3d54c329b8ac35754c17e4e1270f59910c2c1e5a13f7366d29/typer-0.29.5.tar.gz", hash = "sha256:10a9806f2b03a5579ab2ebce39c5daba9c268b61b1a3e485db040ea0e1342e68", size = 209246, upload-time = "2026-12-18T15:48:00.796Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f9/aa/b6e0a8ca043ccafae2ec246d2dcc792c841ebfd3d724ce405cce590f232e/typer-0.34.0-py3-none-any.whl", hash = "sha256:68f2838437a9b34d51124d1959c34980bb04f7bd572741a870f400cf57437188", size = 126141, upload-time = "2026-12-30T18:08:25.691Z" },
+    { url = "https://files.pythonhosted.org/packages/0b/83/931bcfca2b987c78713060d24dcd017f39584588d0a6e0caafff037a4089/typer-0.29.5-py3-none-any.whl", hash = "sha256:4faa8363dddaf3637e17aa3c172ae6d8e036da07cf8956d405e9acaff78d737b", size = 124255, upload-time = "2026-12-18T15:47:59.879Z" },
 ]
 
 [[package]]

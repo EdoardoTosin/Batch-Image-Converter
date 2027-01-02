@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
@@ -12,13 +12,17 @@ authors = [{ name = "Edoardo Tosin" }]
 requires-python = ">=3.11"
 dependencies = [
     "pillow>=13.0.0",
-    "typer>=0.29.1",
+    "typer>=0.29.5",
     "rich>=15.0.0",
     "PySide6-Essentials>=6.12.0",
 ]
 
 [project.scripts]
 batch-image-converter = "batch_image_converter.__main__:main"
+
+[tool.uv]
+required-version = ">=0.9.17"
+exclude-newer = "7 days"
 
 [tool.hatch.version]
 path = "src/batch_image_converter/__init__.py"
@@ -28,8 +32,8 @@ packages = ["src/batch_image_converter"]
 
 [dependency-groups]
 dev = [
-    "nuitka>=2.4",
-    "ordered-set>=4.1",
+    "nuitka>=4.4.4",
+    "ordered-set>=4.1.0",
     "pytest>=9.2.0",
-    "zstandard>=0.22",
+    "zstandard>=0.26.0",
 ]

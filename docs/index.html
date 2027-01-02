@@ -8,13 +8,13 @@
     <meta charset="utf-8" />
     <meta http-equiv="x-ua-compatible" content="ie=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, minimal-ui">
-    <meta name="description" content="Streamline your image editing process with this Python script, capable of converting large batches of images to desired formats and specifications, including DPI, resolution, and color space." />
+    <meta name="description" content="Streamline your image editing process with this Python app, capable of converting large batches of images to desired formats and specifications, including DPI, resolution, and color space." />
     <meta name="image" content="https://raw.githubusercontent.com/EdoardoTosin/Batch-Image-Converter/main/assets/logo.png">
     <meta itemprop="image" content="https://raw.githubusercontent.com/EdoardoTosin/Batch-Image-Converter/main/assets/logo.png">
     <meta property="og:type" content="website">
     <meta itemprop="name" content="Batch Image Converter">
     <meta property="og:title" content="Batch Image Converter">
-    <meta name="og:description" content="Streamline your image editing process with this Python script, capable of converting large batches of images to desired formats and specifications, including DPI, resolution, and color space." />
+    <meta name="og:description" content="Streamline your image editing process with this Python app, capable of converting large batches of images to desired formats and specifications, including DPI, resolution, and color space." />
     <meta property="og:site_name" content="Batch Image Converter">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="dark">
@@ -23,7 +23,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image:alt" content="Batch Image Converter" />
     <meta itemprop="name" content="Batch Image Converter" />
-    <meta itemprop="description" content="Streamline your image editing process with this Python script, capable of converting large batches of images to desired formats and specifications, including DPI, resolution, and color space." />
+    <meta itemprop="description" content="Streamline your image editing process with this Python app, capable of converting large batches of images to desired formats and specifications, including DPI, resolution, and color space." />
 
     <link type="text/css" rel="stylesheet" href="assets/css/github-markdown.css">
     <link type="text/css" rel="stylesheet" href="assets/css/pilcrow.css">
@@ -90,7 +90,7 @@ uv<span class="w"> </span>run<span class="w"> </span>batch-image-converter<span 
 <li><strong>Linux</strong> needs a C compiler and <code>patchelf</code> (Debian/Ubuntu: <code>sudo apt install build-essential patchelf libxcb-cursor0</code>).</li>
 <li><strong>Windows</strong> uses the MSVC Build Tools if installed, otherwise Nuitka downloads a compiler on first build.</li>
 </ul>
-<p>uv installs the Python version from <code>.python-version</code> and the dependencies locked in <code>uv.lock</code>. To upgrade them, run <code>uv lock --upgrade</code> and commit the result.</p>
+<p>uv installs the Python version from <code>.python-version</code> and the dependencies locked in <code>uv.lock</code>. To upgrade them, run <code>uv lock --upgrade</code> and commit the result. Releases younger than 7 days are ignored, to limit exposure to compromised packages.</p>
 <h2 id="cli-reference"><a class="header-link" href="#cli-reference"></a> CLI reference</h2>
 <pre><code>Usage: batch-image-converter [OPTIONS] [INPUT_DIR]
 
@@ -131,7 +131,7 @@ Options:
 <li>Capture date, camera, GPS location and RGB colour profiles are kept. Remove location data before publishing photos if it is private.</li>
 </ul>
 <h2 id="icc-colour-profiles"><a class="header-link" href="#icc-colour-profiles"></a> ICC colour profiles</h2>
-<p>Place <code>USWebCoatedSWOP.icc</code> and <code>sRGB.icc</code> next to the binary (or in the working directory when using <code>uv run</code>) and enable <code>--colorspace</code> to enable accurate CMYK → RGB conversion. Without them a simple fallback conversion is used automatically.</p>
+<p>Enable <code>--colorspace</code> to convert CMYK images to sRGB through ICC profiles. The profile embedded in an image is used first. For images without one, place <code>USWebCoatedSWOP.icc</code> next to the binary (or in the working directory when using <code>uv run</code>). An <code>sRGB.icc</code> placed there replaces the built-in sRGB output profile. With no usable CMYK profile, a simple conversion is used and reported in the log.</p>
 <h2 id="version"><a class="header-link" href="#version"></a> Version</h2>
 <p>The single source of truth for the version is <code>src/batch_image_converter/__init__.py</code>. <code>pyproject.toml</code> and the build script both read it from there - update <code>__version__</code> in that one file to release a new version.</p>
 <h2 id="security-policy"><a class="header-link" href="#security-policy"></a> Security Policy</h2>

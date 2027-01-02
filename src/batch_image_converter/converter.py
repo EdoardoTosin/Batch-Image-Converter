@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import io
 import os
 import shutil
 import sys
@@ -56,24 +57,38 @@ def _icc_dir() -> Path:
 
 
 def _to_rgb(img: Image.Image) -> Image.Image:
-    """Convert CMYK to RGB using ICC profiles if available, else simple convert."""
+    """
+    Convert CMYK to sRGB using ICC profiles if available, else simple convert.
+
+    The source profile is the one embedded in the image, then CMYK_PROFILE.
+    The result carries an icc_profile only if an ICC transform was applied.
+    """
+    sources: list[io.BytesIO | str] = []
+    if img.info.get("icc_profile"):
+        sources.append(io.BytesIO(img.info["icc_profile"]))
     cmyk = _icc_dir() / CMYK_PROFILE
+    if cmyk.exists():
+        sources.append(str(cmyk))
+
     srgb = _icc_dir() / SRGB_PROFILE
-    if cmyk.exists() and srgb.exists():
+    for source in sources:
         try:
+            target = ImageCms.ImageCmsProfile(
+                str(srgb) if srgb.exists() else ImageCms.createProfile("sRGB")
+            )
             transform = ImageCms.buildTransform(
-                str(cmyk),
-                str(srgb),
+                ImageCms.ImageCmsProfile(source),
+                target,
                 "CMYK",
                 "RGB",
                 renderingIntent=ImageCms.Intent.PERCEPTUAL,
             )
             rgb = ImageCms.applyTransform(img, transform)
             # Tag the result with the profile its colours were converted to
-            rgb.info["icc_profile"] = srgb.read_bytes()
+            rgb.info["icc_profile"] = target.tobytes()
             return rgb
-        except Exception:
-            pass
+        except Exception:  # noqa: BLE001
+            continue
     rgb = img.convert("RGB")
     rgb.info.pop("icc_profile", None)  # the CMYK profile no longer applies
     return rgb
@@ -230,6 +245,8 @@ def _process(
                 if cfg.colorspace:
                     img = _to_rgb(img)
                     icc_profile = img.info.get("icc_profile")
+                    if icc_profile is None:
+                        log(f"  ! {src.name}: no usable CMYK profile, plain conversion")
                 else:
                     img = img.convert("RGB")
 

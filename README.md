@@ -66,7 +66,7 @@ uv run tools/build.py
 - **Linux** needs a C compiler and `patchelf` (Debian/Ubuntu: `sudo apt install build-essential patchelf libxcb-cursor0`).
 - **Windows** uses the MSVC Build Tools if installed, otherwise Nuitka downloads a compiler on first build.
 
-uv installs the Python version from `.python-version` and the dependencies locked in `uv.lock`. To upgrade them, run `uv lock --upgrade` and commit the result.
+uv installs the Python version from `.python-version` and the dependencies locked in `uv.lock`. To upgrade them, run `uv lock --upgrade` and commit the result. Releases younger than 7 days are ignored, to limit exposure to compromised packages.
 
 ## CLI reference
 
@@ -111,7 +111,7 @@ Options:
 
 ## ICC colour profiles
 
-Place `USWebCoatedSWOP.icc` and `sRGB.icc` next to the binary (or in the working directory when using `uv run`) and enable `--colorspace` to enable accurate CMYK → RGB conversion. Without them a simple fallback conversion is used automatically.
+Enable `--colorspace` to convert CMYK images to sRGB through ICC profiles. The profile embedded in an image is used first. For images without one, place `USWebCoatedSWOP.icc` next to the binary (or in the working directory when using `uv run`). An `sRGB.icc` placed there replaces the built-in sRGB output profile. With no usable CMYK profile, a simple conversion is used and reported in the log.
 
 ## Version
 
